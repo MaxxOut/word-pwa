@@ -38,8 +38,20 @@ describe('задания', () => {
     expect(item('present-perfect', 'question', 'go', 'you').sentence).toBe('Have you gone to the park every day?')
   })
 
+  it('Future Perfect и Present Perfect Continuous', () => {
+    expect(item('future-perfect', 'affirm', 'go', 'she').sentence).toBe('She will have gone to the park every day.')
+    expect(item('future-perfect', 'negative', 'go', 'I').sentence).toBe("I won't have gone to the park every day.")
+    expect(item('future-perfect', 'question', 'go', 'you').sentence).toBe('Will you have gone to the park every day?')
+    expect(item('present-perfect-continuous', 'affirm', 'go', 'Tom').sentence).toBe('Tom has been going to the park every day.')
+    expect(item('present-perfect-continuous', 'negative', 'go', 'they').sentence).toBe("They haven't been going to the park every day.")
+    expect(item('present-perfect-continuous', 'question', 'go', 'she').sentence).toBe('Has she been going to the park every day?')
+  })
+
   it('тоже верная форма другого времени — не среди неверных', () => {
     for (let n = 0; n < 30; n++) {
+      expect(item('future-perfect', 'affirm', 'go', 'she').options).not.toContain('will go')
+      expect(item('present-perfect-continuous', 'affirm', 'go', 'I').options).not.toContain('have gone')
+      expect(item('present-perfect', 'affirm', 'go', 'I').options).not.toContain('have been going')
       expect(item('future-simple', 'affirm', 'go', 'she').options).not.toContain('is going')
       expect(item('past-continuous', 'affirm', 'go', 'she').options).not.toContain('went')
       expect(item('present-perfect', 'affirm', 'read', 'I').options).not.toContain('read')

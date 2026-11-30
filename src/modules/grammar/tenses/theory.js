@@ -184,4 +184,50 @@ export const THEORY = {
       ['Had you met Tom before the party?', 'Ты был знаком с Томом до вечеринки?', 'Ти був знайомий з Томом до вечірки?'],
     ],
   },
+
+  'future-perfect': {
+    meaning: { ru: 'Будет сделано к определённому моменту в будущем', uk: 'Буде зроблено до певного моменту в майбутньому' },
+    uses: {
+      ru: ['Закончится к моменту в будущем: By 6 pm I will have finished the report.', 'Раньше другого действия в будущем: By the time you arrive, we will have eaten.', 'Сколько времени наберётся к моменту в будущем: Next year we will have lived here for ten years.'],
+      uk: ['Закінчиться до моменту в майбутньому: By 6 pm I will have finished the report.', 'Раніше за іншу дію в майбутньому: By the time you arrive, we will have eaten.', 'Скільки часу набереться на момент у майбутньому: Next year we will have lived here for ten years.'],
+    },
+    form: [
+      ['+', 'I / you / he / she / we / they will have worked', "short: I'll have worked · irregular: will have gone"],
+      ['−', "I won't have worked", "she won't have gone"],
+      ['?', 'Will you have worked?', 'Will she have gone?'],
+    ],
+    markers: ['by tomorrow', 'by Friday', 'by then', 'by the time …', 'by the end of the year'],
+    notes: {
+      ru: ['will have — одно для всех лиц, глагол — 3-я форма: she will have gone (не will has gone).', 'Почти всегда есть by — «к»: by Monday, by then. Нет момента в будущем — Future Simple.', 'После when / by the time / before — настоящее время: By the time you come, I will have left.'],
+      uk: ['will have — одне для всіх осіб, дієслово — 3-тя форма: she will have gone (не will has gone).', 'Майже завжди є by — «до»: by Monday, by then. Немає моменту в майбутньому — Future Simple.', 'Після when / by the time / before — теперішній час: By the time you come, I will have left.'],
+    },
+    examples: [
+      ['By Friday I will have finished the project.', 'К пятнице я закончу проект.', "До п'ятниці я закінчу проєкт."],
+      ["Don't call at seven — we won't have finished dinner by then.", 'Не звони в семь — мы к тому времени ещё не поужинаем.', 'Не дзвони о сьомій — ми на той час ще не повечеряємо.'],
+      ['Will you have read the book by Monday?', 'Ты дочитаешь книгу к понедельнику?', 'Ти дочитаєш книжку до понеділка?'],
+    ],
+  },
+
+  'present-perfect-continuous': {
+    meaning: { ru: 'Длится с какого-то момента до сих пор', uk: 'Триває з якогось моменту дотепер' },
+    uses: {
+      ru: ['Началось в прошлом и идёт до сих пор — сколько времени: I have been waiting for an hour.', 'Только что шёл процесс, видны следы: You look tired — have you been running?', 'Что происходит в последнее время: She has been working a lot lately.'],
+      uk: ['Почалося в минулому й триває досі — скільки часу: I have been waiting for an hour.', 'Щойно тривав процес, видно наслідки: You look tired — have you been running?', 'Що відбувається останнім часом: She has been working a lot lately.'],
+    },
+    form: [
+      ['+', 'I / you / we / they have been working', "he / she has been working · short: I've been working"],
+      ['−', "I haven't been working", "she hasn't been working"],
+      ['?', 'Have you been working?', 'Has she been working?'],
+    ],
+    markers: ['for two hours', 'since morning', 'all day', 'how long', 'lately', 'recently'],
+    notes: {
+      ru: ['have / has been + -ing: she has been working (не has been work, не is been working).', 'Важен процесс и сколько он длится; что сделано — Present Perfect: I have been writing letters · I have written three letters.', 'Глаголы состояния (know, like, want, be) — в Present Perfect: I have known him for years (не have been knowing).'],
+      uk: ['have / has been + -ing: she has been working (не has been work, не is been working).', 'Важить процес і скільки він триває; що зроблено — Present Perfect: I have been writing letters · I have written three letters.', 'Дієслова стану (know, like, want, be) — у Present Perfect: I have known him for years (не have been knowing).'],
+    },
+    examples: [
+      ['I have been waiting for you since six!', 'Я жду тебя с шести!', 'Я чекаю на тебе з шостої!'],
+      ["She hasn't been sleeping well lately.", 'В последнее время она плохо спит.', 'Останнім часом вона погано спить.'],
+      ['How long have you been learning English?', 'Сколько ты уже учишь английский?', 'Скільки ти вже вчиш англійську?'],
+    ],
+  },
 }

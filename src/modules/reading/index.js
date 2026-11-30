@@ -5,6 +5,7 @@ import castle from '@material-symbols/svg-400/rounded/castle.svg?raw'
 import science from '@material-symbols/svg-400/rounded/science.svg?raw'
 import coffee from '@material-symbols/svg-400/rounded/coffee.svg?raw'
 import code from '@material-symbols/svg-400/rounded/code.svg?raw'
+import historyEdu from '@material-symbols/svg-400/rounded/history_edu.svg?raw'
 import toc from '@material-symbols/svg-400/rounded/toc.svg?raw'
 import book from '@material-symbols/svg-400/rounded/book_2.svg?raw'
 import cloudOff from '@material-symbols/svg-400/rounded/cloud_off.svg?raw'
@@ -32,7 +33,7 @@ export default {
   home: [{ component: ContinueReading, order: 30 }],
   icons: {
     reading: readingIcon, 'reading-fill': readingFill,
-    castle, science, coffee, code, toc,
+    castle, science, coffee, code, 'history-edu': historyEdu, toc,
     book, 'cloud-off': cloudOff, 'cloud-download': cloudDownload, refresh, 'delete-sweep': deleteSweep,
     'text-words': textWords,
   },

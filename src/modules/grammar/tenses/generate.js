@@ -106,6 +106,18 @@ const FORMS = {
     question: () => 'Had',
     main:     pp,
   },
+  'future-perfect': {
+    affirm:   verb => `will have ${pp(verb)}`,
+    negative: verb => `won't have ${pp(verb)}`,
+    question: () => 'Will',
+    main:     verb => `have ${pp(verb)}`,
+  },
+  'present-perfect-continuous': {
+    affirm:   (verb, p) => `${HAVE[p]} been ${ing(verb)}`,
+    negative: (verb, p) => `${HAVE_NOT[p]} been ${ing(verb)}`,
+    question: p => cap(HAVE[p]),
+    main:     verb => `been ${ing(verb)}`,
+  },
 }
 
 export const GENERATED = Object.keys(FORMS)
@@ -113,16 +125,19 @@ export const GENERATED = Object.keys(FORMS)
 // с этим маркером форма другого времени тоже верна — её в неверные не берём:
 // «She is going there tomorrow», «I cooked dinner at 8 pm yesterday», «I watched TV this week»,
 // «I am playing football this week» / «I have played football this week», «I will watch TV at 8 pm tomorrow»,
-// «She cooked dinner before the guests arrived», «I had eaten when the phone rang».
+// «She cooked dinner before the guests arrived», «I had eaten when the phone rang»,
+// «I will finish the report by Friday», «I have been reading a lot lately», «I have waited since 9 am».
 // Фразы уровня 2 тоже на это опираются: «Before he retired, he ___ in a factory» — worked и had worked
 const ALSO_RIGHT = {
-  'present-continuous': ['future-simple', 'present-perfect', 'future-continuous'],
+  'present-continuous': ['future-simple', 'present-perfect', 'future-continuous', 'present-perfect-continuous'],
   'future-simple':      ['present-continuous', 'future-continuous'],
   'past-simple':        ['past-continuous', 'past-perfect'],
   'past-continuous':    ['past-simple', 'past-perfect'],
-  'present-perfect':    ['past-simple', 'present-continuous'],
+  'present-perfect':    ['past-simple', 'present-continuous', 'present-perfect-continuous'],
   'future-continuous':  ['future-simple', 'present-continuous'],
   'past-perfect':       ['past-simple', 'past-continuous'],
+  'future-perfect':     ['future-simple', 'future-continuous'],
+  'present-perfect-continuous': ['present-perfect'],
 }
 
 // ответ (то, что в пропуске) по времени, виду и лицу

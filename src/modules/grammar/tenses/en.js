@@ -13,8 +13,8 @@ export const TENSES = [
   { id: 'future-continuous',          group: 'continuous',         name: 'Future Continuous',          active: true },
   { id: 'present-perfect',            group: 'perfect',            name: 'Present Perfect',            active: true },
   { id: 'past-perfect',               group: 'perfect',            name: 'Past Perfect',               active: true },
-  { id: 'future-perfect',             group: 'perfect',            name: 'Future Perfect' },
-  { id: 'present-perfect-continuous', group: 'perfect-continuous', name: 'Present Perfect Continuous' },
+  { id: 'future-perfect',             group: 'perfect',            name: 'Future Perfect',             active: true },
+  { id: 'present-perfect-continuous', group: 'perfect-continuous', name: 'Present Perfect Continuous', active: true },
   { id: 'past-perfect-continuous',    group: 'perfect-continuous', name: 'Past Perfect Continuous' },
   { id: 'future-perfect-continuous',  group: 'perfect-continuous', name: 'Future Perfect Continuous' },
 ]
@@ -71,4 +71,6 @@ export const MARKERS = {
   'present-perfect':    ['recently', 'lately', 'this week', 'this month', 'today'],
   'future-continuous':  ['at 8 pm tomorrow', 'at this time tomorrow', 'all day tomorrow', 'at noon next Sunday', 'this time next week'],
   'past-perfect':       ['before the guests arrived', 'by the time we came', 'by 6 pm yesterday', 'before the film started', 'before lunch yesterday'],
+  'future-perfect':     ['by tomorrow', 'by next week', 'by Friday', 'by the end of the month', 'by 6 pm tomorrow'],
+  'present-perfect-continuous': ['since morning', 'since 9 am', 'for two hours now', 'for an hour now', 'since last week'],
 }

@@ -8,11 +8,11 @@ const active = TENSES.filter(x => x.active).map(x => x.id)
 describe('уровни', () => {
   it('у каждого готового времени — все три уровня, у неготового — только первый', () => {
     for (const x of active) expect(levelsOf(x)).toEqual([1, 2, 3])
-    expect(levelsOf('future-perfect')).toEqual([1])
-    expect(levelFor('future-perfect', 3)).toBe(1)
+    expect(levelsOf('past-perfect-continuous')).toEqual([1])
+    expect(levelFor('past-perfect-continuous', 3)).toBe(1)
     expect(levelFor(['present-simple', 'past-simple'], 2)).toBe(2)
     expect(maxLevel(['present-simple', 'past-simple'])).toBe(3)
-    expect(maxLevel(['present-simple', 'future-perfect'])).toBe(1)
+    expect(maxLevel(['present-simple', 'past-perfect-continuous'])).toBe(1)
   })
 
   it('глагол: правильный, неправильный, своё -ing', () => {

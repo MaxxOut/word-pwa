@@ -102,5 +102,6 @@ export default {
     science: 'Наука і техніка',
     life:    'Життя і люди',
     tech:    'Програмування',
+    history: 'Історія',
   },
 }

@@ -10,6 +10,7 @@ export const TOPICS = [
   { id: 'science', icon: 'science' },
   { id: 'life',    icon: 'coffee' },
   { id: 'tech',    icon: 'code' },
+  { id: 'history', icon: 'history-edu' },
 ]
 
 const FILES = import.meta.glob('./*/*.text.js', { import: 'default' })
