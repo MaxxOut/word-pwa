@@ -4,6 +4,7 @@ export const defaults = {
     words_per_session: 4,
     extra_letters:     0,
     choices:           4, // вариантов в выборе перевода (и в повторении)
+    order:             'stages', // stages — этап за этапом по всем словам; words — каждое слово целиком, потом переводы
   },
   repeat: {
     words_per_session:   10,
@@ -15,6 +16,7 @@ export const defaults = {
     intro:       true,
     direct:      true,
     reverse:     true,
+    vowels:      true, // только «по словам»
     constructor: true,
     listen:      true,
     input:       true,

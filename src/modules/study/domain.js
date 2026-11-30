@@ -116,3 +116,32 @@ export function pickDistractors(correct, session, extra, count, answerOf, random
   }
   return out
 }
+
+// гласные для этапа «Гласные» (EN, DE, и акценты на всякий случай); y — тоже гласная
+const VOWEL = /[aeiouyäöüàáâèéêëìíîïòóôùúû]/i
+
+// места гласных в слове — их вставляем, остальное уже стоит
+export function vowelGaps(word) {
+  return word.split('').flatMap((ch, i) => (VOWEL.test(ch) ? [i] : []))
+}
+
+export function hasVowels(word) {
+  return VOWEL.test(word)
+}
+
+// «по словам»: каждое слово от знакомства до записи, потом переводы всех слов вместе
+export const WORD_ORDER  = ['intro', 'vowels', 'constructor', 'input', 'listen']
+export const FINAL_ORDER = ['direct', 'reverse']
+
+// план занятия — шаги { stage, words, word? }; word — шаг блока одного слова.
+// order: 'stages' — каждый этап по всем словам (как раньше), 'words' — по словам
+export function buildPlan(stages, words, order = 'stages') {
+  if (order !== 'words') {
+    return stages.filter(s => !s.byWords).map(stage => ({ stage, words }))
+  }
+  const pick = keys => keys.map(k => stages.find(s => s.key === k)).filter(Boolean)
+  const perWord = words.flatMap(word => pick(WORD_ORDER)
+    .filter(stage => stage.key !== 'vowels' || hasVowels(word.word))
+    .map(stage => ({ stage, words: [word], word })))
+  return [...perWord, ...pick(FINAL_ORDER).map(stage => ({ stage, words }))]
+}

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { shuffle } from '@/shared/utils/shuffle.js'
 import AppIcon from '@/shared/components/AppIcon.vue'
@@ -10,19 +10,25 @@ import { useStageQueue } from './useStageQueue.js'
 import { useAutoSpeak } from './autoSpeak.js'
 import { useSettingsStore } from '@/core/settings/store.js'
 import { pickDistractors } from '../domain.js'
+import { speak } from '@/shared/utils/browser.js'
+import { useLibraryStore } from '@/core/library/store.js'
 
+// выбор ответа из вариантов. direct — слово → перевод, reverse — перевод → слово,
+// listen — «На слух»: слово звучит, выбрать его написание (перевод — после ответа)
 const props = defineProps({
   words:    { type: Array, required: true },
   allWords: { type: Array, required: true },
-  mode:     { type: String, default: 'direct' }, // direct | reverse
+  mode:     { type: String, default: 'direct' }, // direct | reverse | listen
   title:    { type: String, default: '' },
+  session:     { type: Object, default: null }, // { counter, progress } — шапка занятия «по словам»
+  restartable: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['done', 'exit'])
+const emit = defineEmits(['done', 'exit', 'restart', 'skipStage'])
 
 const { t } = useI18n()
 
-const { index, current, isLast, counter, progress, fail, succeed, next: nextWord } =
+const { index, current, isLast, counter, progress, fail, succeed, skip, next: nextWord } =
   useStageQueue(props.words, errorIds => emit('done', errorIds))
 
 const answered = ref(false)
@@ -77,6 +83,14 @@ function showHint() {
 
 function next() {
   if (!nextWord()) return
+  reset()
+}
+
+function skipWord() {
+  if (skip()) reset()
+}
+
+function reset() {
   answered.value = false
   selected.value = null
   buildOptions()
@@ -86,22 +100,66 @@ buildOptions()
 
 // с изучаемого языка — слово звучит сразу, на него — после ответа
 const { say } = useAutoSpeak()
-if (props.mode === 'direct') watch(index, () => say(current.value.word), { immediate: true })
+const listen  = props.mode === 'listen'
+const library = useLibraryStore()
+
+// на слух озвучка нужна всегда, без оглядки на автоозвучку
+const play = () => speak(current.value.word, library.current?.lang_code)
+
+// сначала пауза: прошлый этап мог ещё договаривать слово — ждём тишины и ещё чуть-чуть
+// speaking на некоторых телефонах залипает — ждём не больше нескольких пауз
+const PAUSE_MS  = 500
+const MAX_WAITS = 6
+let playTimer = 0
+function playAfterPause(waits = 0) {
+  clearTimeout(playTimer)
+  playTimer = setTimeout(() => {
+    if (window.speechSynthesis?.speaking && waits < MAX_WAITS) playAfterPause(waits + 1)
+    else play()
+  }, PAUSE_MS)
+}
+onBeforeUnmount(() => clearTimeout(playTimer))
+
+// «Ещё раз» — сразу, отложенный звук уже не нужен
+function replay() {
+  clearTimeout(playTimer)
+  play()
+}
+
+if (listen) watch(index, () => playAfterPause(), { immediate: true })
+else if (props.mode === 'direct') watch(index, () => say(current.value.word), { immediate: true })
 else watch(answered, done => done && say(current.value.word))
+
+// «На слух» можно пропустить целиком (учу ночью, в тишине) — без ошибок; занятие «по словам»
+// слушает skipStage и убирает этап у всех слов
+const skipStage = () => emit('skipStage')
 </script>
 
 <template>
   <StageHeader
       :title="title"
       sound
-      :counter="counter"
-      :progress="progress"
+      :counter="session?.counter ?? counter"
+      :progress="session?.progress ?? progress"
       @exit="$emit('exit')"
   />
 
   <StageCard :key="index" :had-errors="current.has_error">
-    <div class="question-text">{{ question }}</div>
+    <template v-if="listen">
+      <div class="muted small">{{ t('study.stages.listenWord') }}</div>
+      <UiButton variant="tonal" icon="speak" @click="replay">{{ t('study.stages.listenAgain') }}</UiButton>
+      <div v-if="answered" class="muted">{{ current.translation?.join(', ') }}</div>
+    </template>
+    <div v-else class="question-text">{{ question }}</div>
   </StageCard>
+
+  <div v-if="listen || restartable" class="skip">
+    <UiButton v-if="restartable" variant="text" icon="repeat" @click="$emit('restart')">{{ t('study.stages.restartWord') }}</UiButton>
+    <template v-if="listen">
+      <UiButton variant="text" icon="skip" :disabled="answered" @click="skipWord">{{ t('study.stages.skipWord') }}</UiButton>
+      <UiButton variant="text" icon="skip" @click="skipStage">{{ t('study.stages.skipStage') }}</UiButton>
+    </template>
+  </div>
 
   <div :key="index" class="options" :class="{ 'options--grid': options.length > 4 }">
     <button
@@ -131,6 +189,8 @@ else watch(answered, done => done && say(current.value.word))
 </template>
 
 <style scoped>
+.skip { display: flex; flex-wrap: wrap; justify-content: flex-end; margin: -0.5rem 0 0.5rem; }
+
 .question-text {
   font-family: var(--font-title);
   font-size: 2rem;

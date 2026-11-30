@@ -7,6 +7,7 @@ import { useSettingsStore } from '@/core/settings/store.js'
 import { useLibraryStore } from '@/core/library/store.js'
 import { toast, confirm } from '@/shared/ui/feedback.js'
 import { activeStages } from './stages.js'
+import { buildPlan } from './domain.js'
 import StudySelect from './stages/StudySelect.vue'
 import StudyResult from './stages/StudyResult.vue'
 
@@ -18,6 +19,7 @@ const library       = useLibraryStore()
 
 const wordsPerSession = computed(() => settingsStore.settings.learning.words_per_session)
 const stages          = computed(() => activeStages(settingsStore.settings.stages))
+const order           = computed(() => settingsStore.settings.learning.order ?? 'stages')
 
 const loadingWords = ref(false)
 const saving       = ref(false)
@@ -27,10 +29,23 @@ const extraWords   = ref([])
 const studyWords   = ref([])
 const failedIds    = ref(new Set())
 
-const step       = ref('select') // select | stages | result
-const stageIndex = ref(0)
+const step      = ref('select') // select | stages | result
+const plan      = ref([])       // шаги занятия — buildPlan
+const planIndex = ref(0)
+const restarts  = ref(0)        // в ключе: заново с того же шага — новый экран
 
-const currentStage = computed(() => stages.value[stageIndex.value])
+const current = computed(() => plan.value[planIndex.value])
+
+// шаг блока одного слова — шапка показывает слово занятия, а не очередь этапа
+const session = computed(() => {
+  const word = current.value?.word
+  if (!word) return null
+  const n = studyWords.value.findIndex(w => w.id === word.id) + 1
+  return {
+    counter:  t('study.stages.wordOf', { n, total: studyWords.value.length }),
+    progress: (planIndex.value / plan.value.length) * 100,
+  }
+})
 const allWords     = computed(() => [...newWords.value, ...extraWords.value])
 
 // «Учить слова текста» и т.п.: ?ids=1,2,3 — учим только из этих слов
@@ -54,15 +69,43 @@ function onStart(selectedIds) {
     .filter(w => selectedIds.includes(w.id))
     .map(w => ({ ...w, has_error: false }))
   failedIds.value  = new Set()
-  goToStage(0)
+  plan.value       = buildPlan(stages.value, studyWords.value, order.value)
+  goToStep(0)
 }
 
-function goToStage(i) {
-  if (i >= stages.value.length) step.value = 'result'
+function goToStep(i) {
+  if (i >= plan.value.length) step.value = 'result'
   else {
-    stageIndex.value = i
-    step.value       = 'stages'
+    planIndex.value = i
+    step.value      = 'stages'
   }
+}
+
+// свойства шага: блоку слова — шапка и «Учить слово заново» (кроме знакомства), «На слух» — пропуск этапа.
+// Только то, что этап объявляет: лишнее Vue пытается повесить на корень
+const stepProps = computed(() => {
+  const { stage, word } = current.value ?? {}
+  const props = {}
+  if (stage?.key === 'listen') props.onSkipStage = skipStage
+  if (word) props.session = session.value
+  if (word && stage.key !== 'intro') Object.assign(props, { restartable: true, onRestart: restartWord })
+  return props
+})
+
+// «Пропустить этап» («На слух» в тишине): без ошибок; по словам — и у всех оставшихся слов
+function skipStage() {
+  const key = current.value.stage.key
+  plan.value = plan.value.filter((s, i) => i <= planIndex.value || s.stage.key !== key)
+  goToStep(planIndex.value + 1)
+}
+
+// «Учить слово заново»: ошибки слова забыты, блок слова — с первого этапа
+function restartWord() {
+  const word = current.value.word
+  failedIds.value.delete(word.id)
+  word.has_error = false
+  restarts.value++
+  goToStep(plan.value.findIndex(s => s.word === word))
 }
 
 function onStageDone(errorIds) {
@@ -72,7 +115,7 @@ function onStageDone(errorIds) {
     if (word) word.has_error = true
   })
 
-  goToStage(stageIndex.value + 1)
+  goToStep(planIndex.value + 1)
 }
 
 function toggleResult(id) {
@@ -127,13 +170,14 @@ onMounted(fetchWords)
   />
 
   <component
-      :is="currentStage.component"
+      :is="current.stage.component"
       v-else-if="step === 'stages'"
-      :key="currentStage.key"
-      :words="studyWords"
+      :key="`${planIndex}-${restarts}`"
+      :words="current.words"
       :all-words="allWords"
-      :mode="currentStage.mode"
-      :title="t(currentStage.title)"
+      :mode="current.stage.mode"
+      :title="t(current.stage.title)"
+      v-bind="stepProps"
       :extra-letters="settingsStore.settings.learning?.extra_letters ?? 0"
       @done="onStageDone"
       @exit="exit"

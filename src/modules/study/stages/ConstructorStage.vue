@@ -7,22 +7,30 @@ import StageHeader from './StageHeader.vue'
 import StageCard from './StageCard.vue'
 import { useStageQueue } from './useStageQueue.js'
 import { useAutoSpeak } from './autoSpeak.js'
+import { vowelGaps } from '../domain.js'
+
+// конструктор: слово из перемешанных букв; mode 'vowels' — согласные уже стоят,
+// вставить только гласные, плитки — в порядке слова (мягкое знакомство с написанием)
 
 const props = defineProps({
   words:        { type: Array,  required: true },
   allWords:     { type: Array,  required: true },
   title:        { type: String, default: '' },
   extraLetters: { type: Number, default: 0 },
+  mode:         { type: String, default: null }, // null | vowels
+  session:      { type: Object, default: null }, // { counter, progress } — шапка занятия «по словам»
+  restartable:  { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['done', 'exit'])
+const emit = defineEmits(['done', 'exit', 'restart'])
 
 const { t } = useI18n()
 
 const { index, current, counter, progress, markError, fail, succeed, skip, next: nextWord } =
   useStageQueue(props.words, errorIds => emit('done', errorIds))
 
-const assembled       = ref('')
+const assembled       = ref('')    // вставленные буквы — по порядку мест gaps
+const gaps            = ref([])    // места, которые заполняем (индексы букв слова)
 const completed       = ref(false)
 const attemptFailed   = ref(false) // ошибка в этой попытке, а не когда-то раньше
 const shuffledLetters = ref([])    // { char, used, wrong }
@@ -30,6 +38,7 @@ const shuffledLetters = ref([])    // { char, used, wrong }
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'
 
 function generateLetters(word) {
+  if (props.mode === 'vowels') return gaps.value.map(i => ({ char: word[i], used: false, wrong: false }))
   const letters = word.split('').map(char => ({ char, used: false, wrong: false }))
   for (let i = 0; i < props.extraLetters; i++) {
     letters.push({ char: ALPHABET[Math.floor(Math.random() * ALPHABET.length)], used: false, wrong: false })
@@ -38,6 +47,8 @@ function generateLetters(word) {
 }
 
 function initWord() {
+  const word = current.value.word
+  gaps.value = props.mode === 'vowels' ? vowelGaps(word) : word.split('').map((_, i) => i)
   assembled.value       = ''
   completed.value       = false
   attemptFailed.value   = false
@@ -49,12 +60,12 @@ function initWord() {
 function pressLetter(letter) {
   if (letter.used || completed.value) return
 
-  const expected = current.value.word[assembled.value.length]
+  const expected = current.value.word[gaps.value[assembled.value.length]]
 
   if (letter.char.toLowerCase() === expected.toLowerCase()) {
     letter.used = true
     assembled.value += letter.char
-    if (assembled.value.length === current.value.word.length) onWordComplete()
+    if (assembled.value.length === gaps.value.length) onWordComplete()
   } else {
     letter.wrong = true
     attemptFailed.value = true
@@ -72,7 +83,7 @@ function backspace() {
 }
 
 function showHint() {
-  const nextChar = current.value.word[assembled.value.length]
+  const nextChar = current.value.word[gaps.value[assembled.value.length]]
   attemptFailed.value = true
   markError()
 
@@ -80,13 +91,24 @@ function showHint() {
   if (letter) letter.used = true
   assembled.value += nextChar
 
-  if (assembled.value.length === current.value.word.length) onWordComplete()
+  if (assembled.value.length === gaps.value.length) onWordComplete()
 }
 
 const { say } = useAutoSpeak()
 watch(completed, done => done && say(current.value.word))
 
 let advance = 0
+
+// буква места i: уже стоит (не пропуск), вставлена или пусто
+function slotChar(i) {
+  const k = gaps.value.indexOf(i)
+  return k === -1 ? current.value.word[i] : (assembled.value[k] ?? '')
+}
+
+function restart() {
+  clearTimeout(advance)
+  emit('restart')
+}
 
 function skipWord() {
   clearTimeout(advance)
@@ -112,8 +134,8 @@ initWord()
   <StageHeader
       :title="title"
       sound
-      :counter="counter"
-      :progress="progress"
+      :counter="session?.counter ?? counter"
+      :progress="session?.progress ?? progress"
       @exit="$emit('exit')"
   />
 
@@ -121,11 +143,17 @@ initWord()
     <div class="muted">{{ current.translation?.join(', ') }}</div>
     <!-- места под буквы -->
     <div class="slots" :class="{ 'slots--done': completed }" aria-live="polite">
-      <span v-for="(_, i) in current.word.split('')" :key="i" class="slot">{{ assembled[i] ?? '' }}</span>
+      <span
+          v-for="(_, i) in current.word.split('')"
+          :key="i"
+          class="slot"
+          :class="{ 'slot--given': !gaps.includes(i) }"
+      >{{ slotChar(i) }}</span>
     </div>
   </StageCard>
 
   <div class="skip">
+    <UiButton v-if="restartable" variant="text" icon="repeat" @click="restart">{{ t('study.stages.restartWord') }}</UiButton>
     <UiButton variant="text" icon="skip" :disabled="completed" @click="skipWord">{{ t('study.stages.skipWord') }}</UiButton>
   </div>
 
@@ -176,6 +204,7 @@ initWord()
   font-weight: 700;
   transition: color 0.2s, border-color 0.2s;
 }
+.slot--given { border-color: transparent; }
 .slots--done .slot { color: var(--success); border-color: var(--success); }
 
 .letters {
