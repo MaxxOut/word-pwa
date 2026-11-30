@@ -19,7 +19,10 @@ const library       = useLibraryStore()
 
 const wordsPerSession = computed(() => settingsStore.settings.learning.words_per_session)
 const stages          = computed(() => activeStages(settingsStore.settings.stages))
-const order           = computed(() => settingsStore.settings.learning.order ?? 'stages')
+// порядок: ?order= (кнопки плитки «Учить»), иначе из настроек
+const order = computed(() => (['stages', 'words'].includes(route.query.order)
+  ? route.query.order
+  : settingsStore.settings.learning.order ?? 'stages'))
 
 const loadingWords = ref(false)
 const saving       = ref(false)

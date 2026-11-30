@@ -1,9 +1,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter, onBeforeRouteLeave } from 'vue-router'
+import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { findTense, tensesOf } from './tenses/index.js'
-import { makeLevelSession, levelFor, isRight, countFor } from './tenses/levels.js'
+import { makeLevelSession, levelFor, maxLevel, isRight, countFor } from './tenses/levels.js'
 import { percentOf, trend } from './tenses/result.js'
 import { grammarRepo } from './repo.js'
 import { useLibraryStore } from '@/core/library/store.js'
@@ -20,8 +20,9 @@ import UiSpinner from '@/shared/ui/UiSpinner.vue'
 // тренировка времени: 10 предложений «выбери форму» (уровень 3 — 6 предложений с несколькими
 // пропусками, по очереди). Верно — дальше само; неверно — правильный вариант и «Дальше».
 // Задание засчитано, если все его пропуски верны с первого раза.
-// Уровень — из настроек (выбирается на экране времени): 1 — генератор с маркером, 2 — фразы по смыслу,
-// 3 — несколько времён в одном предложении. Итог: процент верных и сравнение с прошлой тренировкой.
+// Уровень — ?level= (кнопки плитки «пора повторить»), иначе из настроек (выбирается на экране времени):
+// 1 — генератор с маркером, 2 — фразы по смыслу, 3 — несколько времён в одном предложении.
+// Смешанная — всегда самый сложный уровень: она для отточки. Итог: процент верных и сравнение с прошлой тренировкой.
 // id = 'mixed' — смешанная: до 3 потренированных времён (давно не тренированные первыми), поровну
 // на каждое, вперемешку.
 // Её итог — отдельной строкой (_mixed), а каждому времени из неё — свой процент (это тоже повторение)
@@ -30,6 +31,7 @@ const props = defineProps({
 })
 
 const router        = useRouter()
+const route         = useRoute()
 const { t, locale } = useI18n()
 const library       = useLibraryStore()
 const settings      = useSettingsStore()
@@ -74,7 +76,9 @@ async function start() {
   const recent = await grammarRepo.recentVerbs(libraryId).catch(() => ({}))
   const tenses = await topics()
   if (mixed && tenses.length < 2) return router.replace({ name: 'grammar-tenses' })
-  const level  = levelFor(tenses, settings.settings.grammar?.level ?? 1)
+  const level  = mixed
+    ? maxLevel(tenses)
+    : levelFor(tenses, Number(route.query.level) || settings.settings.grammar?.level || 1)
   const count  = mixed ? tenses.length * PER_TENSE[level] : countFor(level)
   items.value    = makeLevelSession(tenses, level, { recent, count, irregular: Math.round(count / 5) })
   index.value    = 0

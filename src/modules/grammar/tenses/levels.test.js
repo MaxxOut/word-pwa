@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { levelsOf, levelFor, parseVerb, level2Item, level3Item, isRight, makeLevelSession } from './levels.js'
+import { levelsOf, levelFor, maxLevel, parseVerb, level2Item, level3Item, isRight, makeLevelSession } from './levels.js'
 import { LEVEL2, LEVEL3 } from './phrases.js'
 import { TENSES } from './en.js'
 
@@ -11,6 +11,8 @@ describe('уровни', () => {
     expect(levelsOf('future-perfect')).toEqual([1])
     expect(levelFor('future-perfect', 3)).toBe(1)
     expect(levelFor(['present-simple', 'past-simple'], 2)).toBe(2)
+    expect(maxLevel(['present-simple', 'past-simple'])).toBe(3)
+    expect(maxLevel(['present-simple', 'future-perfect'])).toBe(1)
   })
 
   it('глагол: правильный, неправильный, своё -ing', () => {

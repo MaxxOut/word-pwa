@@ -64,7 +64,6 @@ export default {
   },
   home: {
     newWords:       'Нових слів',
-    study:          'Вчити',
     due:            'Час повторити',
     repeat:         'Повторити',
     activity:       'Активність за 30 днів',

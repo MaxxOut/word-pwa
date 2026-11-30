@@ -17,6 +17,11 @@ export function levelFor(tenses, level) {
   return [].concat(tenses).every(x => levelsOf(x).includes(level)) ? level : 1
 }
 
+// самый сложный уровень, который есть у всех времён (смешанная — для отточки)
+export function maxLevel(tenses) {
+  return Math.max(...LEVELS.filter(l => levelFor(tenses, l) === l))
+}
+
 // 'go/went/gone/going' → { v, past, pp, ing }
 export function parseVerb(spec) {
   const [v, past, pp, ing] = spec.split('/')

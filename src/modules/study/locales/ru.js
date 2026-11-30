@@ -64,7 +64,6 @@ export default {
   },
   home: {
     newWords:       'Новых слов',
-    study:          'Учить',
     due:            'Пора повторить',
     repeat:         'Повторить',
     activity:       'Активность за 30 дней',

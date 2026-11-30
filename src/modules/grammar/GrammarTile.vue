@@ -5,12 +5,14 @@ import { useI18n } from 'vue-i18n'
 import { grammarRepo } from './repo.js'
 import { tensesOf } from './tenses/index.js'
 import { nextTopic, whenKey } from './tenses/result.js'
+import { levelsOf } from './tenses/levels.js'
 import { useLibraryStore } from '@/core/library/store.js'
 import { useSettingsStore } from '@/core/settings/store.js'
 import UiButton from '@/shared/ui/UiButton.vue'
 
 // плитка главной — что на очереди: время, которому пора на повторение (самое давнее) — с прошлым
-// процентом и сколько дней назад; иначе следующее не тренированное; иначе плитки нет
+// процентом и сколько дней назад, кнопки уровней (каждая начинает свой); иначе следующее не тренированное;
+// иначе плитки нет
 defineProps({ words: { type: Array, default: null } })
 
 const router  = useRouter()
@@ -27,8 +29,11 @@ watch(() => library.current?.id, async id => {
 }, { immediate: true })
 
 function open() {
-  const { kind, tense } = next.value
-  router.push({ name: kind === 'due' ? 'grammar-train' : 'grammar-tense', params: { id: tense.id } })
+  router.push({ name: 'grammar-tense', params: { id: next.value.tense.id } })
+}
+
+function train(level) {
+  router.push({ name: 'grammar-train', params: { id: next.value.tense.id }, query: { level } })
 }
 </script>
 
@@ -41,9 +46,12 @@ function open() {
       <span class="muted small">{{ t(whenKey(next.days), { n: next.days }) }}</span>
     </template>
     <span v-else class="muted small">{{ t('grammar.home.notYet') }}</span>
-    <UiButton variant="outlined" class="action" @click="open">
-      {{ next.kind === 'due' ? t('grammar.tenses.train') : t('grammar.home.startBtn') }}
-    </UiButton>
+    <div v-if="next.kind === 'due'" class="levels">
+      <UiButton v-for="l in levelsOf(next.tense.id)" :key="l" variant="outlined" @click="train(l)">
+        {{ t(`grammar.tenses.levels.${l}`) }}
+      </UiButton>
+    </div>
+    <UiButton v-else variant="outlined" class="action" @click="open">{{ t('grammar.home.startBtn') }}</UiButton>
   </section>
 </template>
 
@@ -74,4 +82,5 @@ function open() {
 }
 
 .action { justify-self: end; margin-top: 0.5rem; }
+.levels { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
 </style>

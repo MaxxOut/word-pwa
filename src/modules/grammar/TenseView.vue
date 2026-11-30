@@ -12,7 +12,6 @@ import { speak, canSpeak } from '@/shared/utils/browser.js'
 import AppTopBar from '@/core/shell/AppTopBar.vue'
 import UiButton from '@/shared/ui/UiButton.vue'
 import UiIconButton from '@/shared/ui/UiIconButton.vue'
-import UiSegmented from '@/shared/ui/UiSegmented.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
 
 // время: смысл, когда употребляется, формулы, маркеры, подводные камни, примеры; внизу — тренировка.
@@ -40,15 +39,13 @@ watch(() => library.current?.id, async id => {
   stats.value = id ? await grammarRepo.get(id, props.id) ?? null : null
 }, { immediate: true })
 
-// уровни, для которых у времени есть фразы
-const levels = computed(() => levelsOf(props.id).map(value => ({ value, label: `${value} · ${t(`grammar.tenses.levels.${value}`)}` })))
-const level  = computed({
-  get: () => levelFor(props.id, settings.settings.grammar?.level ?? 1),
-  set: value => settings.update({ grammar: { level: value } }),
-})
+// уровни, для которых у времени есть фразы; кнопка уровня запоминает его — «Тренировать» вверху повторит
+const levels = computed(() => levelsOf(props.id))
+const level  = computed(() => levelFor(props.id, settings.settings.grammar?.level ?? 1))
 
-function train() {
-  router.push({ name: 'grammar-train', params: { id: props.id } })
+function train(value = level.value) {
+  if (value !== settings.settings.grammar?.level) settings.update({ grammar: { level: value } })
+  router.push({ name: 'grammar-train', params: { id: props.id }, query: { level: value } })
 }
 </script>
 
@@ -64,7 +61,7 @@ function train() {
         {{ t('grammar.tenses.times', { n: stats.count }) }}<br>
         {{ t('grammar.tenses.lastWhen', { when: t(whenKey(daysSince(stats.practiced_at)), { n: daysSince(stats.practiced_at) }) }) }}
       </span>
-      <UiButton variant="filled" icon="train" @click="train">{{ t('grammar.tenses.train') }}</UiButton>
+      <UiButton variant="filled" icon="train" @click="train()">{{ t('grammar.tenses.train') }}</UiButton>
     </section>
 
     <section class="block">
@@ -109,14 +106,16 @@ function train() {
       </div>
     </section>
 
-    <section v-if="levels.length > 1" class="block level">
-      <UiSegmented v-model="level" :options="levels" :label="t('grammar.tenses.level')" />
-      <p class="muted small">{{ t(`grammar.tenses.levelHint.${level}`) }}</p>
+    <!-- тренировка: кнопка на каждый уровень, под ней — что в нём -->
+    <section class="block level">
+      <h3><AppIcon name="train" size="1.25rem" /> {{ t('grammar.tenses.train') }}</h3>
+      <div v-for="l in levels" :key="l" class="level-row">
+        <UiButton :variant="l === level ? 'filled' : 'tonal'" @click="train(l)">
+          {{ t(`grammar.tenses.levels.${l}`) }}
+        </UiButton>
+        <span class="muted small">{{ t(`grammar.tenses.levelHint.${l}`) }}</span>
+      </div>
     </section>
-
-    <div class="stage-footer">
-      <UiButton variant="filled" icon="train" @click="train">{{ t('grammar.tenses.train') }}</UiButton>
-    </div>
   </template>
 </template>
 
@@ -157,6 +156,7 @@ function train() {
   font-size: 0.9375rem;
 }
 .level { background: var(--surface); box-shadow: var(--shadow-card); }
+.level-row { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; gap: 0.75rem; }
 .note { background: var(--primary-c); color: var(--on-primary-c); }
 
 .bullets {
