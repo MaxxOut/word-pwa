@@ -6,6 +6,7 @@ import { studyRepo } from './repo.js'
 import { useSettingsStore } from '@/core/settings/store.js'
 import { useLibraryStore } from '@/core/library/store.js'
 import { toast, confirm } from '@/shared/ui/feedback.js'
+import { markDaily, afterTraining } from '@/core/daily.js'
 import { activeStages } from './stages.js'
 import { buildPlan } from './domain.js'
 import StudySelect from './stages/StudySelect.vue'
@@ -133,9 +134,10 @@ async function completeSession() {
       .filter(w => !failedIds.value.has(w.id))
       .map(w => w.id)
     await studyRepo.complete(library.current.id, learnedIds)
+    markDaily(library.current.id, 'learn')
     finished.value = true
     toast.success(t('study.completed'))
-    router.push({ name: 'home' })
+    router.push(afterTraining(router, route, { name: 'home' }))
   } catch {
     toast.error(t('errors.save'))
   } finally {

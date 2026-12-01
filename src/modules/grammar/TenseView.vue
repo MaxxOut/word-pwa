@@ -13,6 +13,7 @@ import AppTopBar from '@/core/shell/AppTopBar.vue'
 import UiButton from '@/shared/ui/UiButton.vue'
 import UiIconButton from '@/shared/ui/UiIconButton.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
+import TheoryMark from './TheoryMark.vue'
 
 // время: смысл, когда употребляется, формулы, маркеры, подводные камни, примеры; внизу — тренировка.
 // Уже тренировались — результат и «Тренировать» ещё и сверху: повторить можно в любой момент.
@@ -105,6 +106,8 @@ function train(value = level.value) {
         <div class="muted">{{ locale === 'uk' ? e[2] : e[1] }}</div>
       </div>
     </section>
+
+    <TheoryMark :topic="id" />
 
     <!-- тренировка: кнопка на каждый уровень, под ней — что в нём -->
     <section class="block level">

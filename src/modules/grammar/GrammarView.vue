@@ -3,12 +3,14 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { verbsOf } from './verbs.js'
 import { tensesOf } from './tenses/index.js'
+import { sectionsOf } from './rules/index.js'
 import { useLibraryStore } from '@/core/library/store.js'
 import AppTopBar from '@/core/shell/AppTopBar.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
 import GrammarTile from './GrammarTile.vue'
 
-// корень «Грамматики»: справочники и (потом) правила — плитками, как темы «Чтения»
+// корень «Грамматики»: времена, разделы правил, справочник — плитками, как темы «Чтения».
+// Раздел виден, когда в нём есть готовое правило; счётчик — готовые / все
 const { t }   = useI18n()
 const library = useLibraryStore()
 
@@ -17,6 +19,10 @@ const verbCount = computed(() => verbsOf(library.current?.id).length)
 // времена: готовые из всех («3 / 12»); в библиотеке без времён (немецкий) — «Скоро»
 const tenses      = computed(() => tensesOf(library.current?.id))
 const tensesReady = computed(() => tenses.value.filter(x => x.active).length)
+
+const sections = computed(() => sectionsOf(library.current?.id).map(s => ({
+  ...s, ready: s.rules.filter(r => r.active).length,
+})))
 </script>
 
 <template>
@@ -32,13 +38,19 @@ const tensesReady = computed(() => tenses.value.filter(x => x.active).length)
       </span>
       <span class="section-title">{{ t('grammar.tenses.title') }}</span>
     </RouterLink>
-    <div v-else class="section section--soon" aria-disabled="true">
+    <RouterLink
+        v-for="sec in sections"
+        :key="sec.id"
+        v-ripple
+        class="section"
+        :to="{ name: 'grammar-section', params: { id: sec.id } }"
+    >
       <span class="section-head">
-        <span class="section-icon"><AppIcon name="tenses" size="1.75rem" /></span>
-        <span class="soon">{{ t('grammar.soon') }}</span>
+        <span class="section-icon"><AppIcon :name="sec.icon" size="1.75rem" /></span>
+        <span class="num section-count">{{ sec.ready }}<span class="of">/{{ sec.rules.length }}</span></span>
       </span>
-      <span class="section-title">{{ t('grammar.tenses.title') }}</span>
-    </div>
+      <span class="section-title">{{ t(`grammar.sections.${sec.id}`) }}</span>
+    </RouterLink>
 
     <RouterLink v-ripple class="section" :to="{ name: 'grammar-verbs' }">
       <span class="section-head">
@@ -48,12 +60,12 @@ const tensesReady = computed(() => tenses.value.filter(x => x.active).length)
       <span class="section-title">{{ t('grammar.verbs') }}</span>
     </RouterLink>
 
-    <div class="section section--soon" aria-disabled="true">
+    <div v-if="!tensesReady" class="section section--soon" aria-disabled="true">
       <span class="section-head">
-        <span class="section-icon"><AppIcon name="rule" size="1.75rem" /></span>
+        <span class="section-icon"><AppIcon name="tenses" size="1.75rem" /></span>
         <span class="soon">{{ t('grammar.soon') }}</span>
       </span>
-      <span class="section-title">{{ t('grammar.rules') }}</span>
+      <span class="section-title">{{ t('grammar.tenses.title') }}</span>
     </div>
   </div>
 </template>

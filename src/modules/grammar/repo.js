@@ -43,6 +43,20 @@ export const grammarRepo = {
     await db.grammar.put({ id: key(libraryId, '_days'), library_id: libraryId, days })
   },
 
+  // «теория изучена»: { тема: когда отметили }
+  async theory(libraryId) {
+    return (await db.grammar.get(key(libraryId, '_theory')))?.topics ?? {}
+  },
+
+  // отметить / снять отметку; → новый список
+  async markTheory(libraryId, topic, done) {
+    const topics = await grammarRepo.theory(libraryId)
+    if (done) topics[topic] = nowIso()
+    else delete topics[topic]
+    await db.grammar.put({ id: key(libraryId, '_theory'), library_id: libraryId, topics })
+    return topics
+  },
+
   // когда какой неправильный глагол встречался в тренировках — чтобы чередовать: { глагол: дата }
   async recentVerbs(libraryId) {
     return (await db.grammar.get(key(libraryId, '_verbs')))?.used ?? {}

@@ -3,9 +3,11 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { findTense, tensesOf } from './tenses/index.js'
+import { findRule } from './rules/index.js'
 import { makeLevelSession, levelFor, maxLevel, isRight, countFor } from './tenses/levels.js'
 import { percentOf, trend } from './tenses/result.js'
 import { grammarRepo } from './repo.js'
+import { markDaily } from '@/core/daily.js'
 import { useLibraryStore } from '@/core/library/store.js'
 import { useSettingsStore } from '@/core/settings/store.js'
 import { speak, canSpeak } from '@/shared/utils/browser.js'
@@ -26,8 +28,10 @@ import UiSpinner from '@/shared/ui/UiSpinner.vue'
 // id = 'mixed' — смешанная: до 3 потренированных времён (давно не тренированные первыми), поровну
 // на каждое, вперемешку.
 // Её итог — отдельной строкой (_mixed), а каждому времени из неё — свой процент (это тоже повторение)
+// kind = 'rule' — правило раздела: 10 заданий от самого правила, без уровней
 const props = defineProps({
-  id: { type: String, required: true },
+  id:   { type: String, required: true },
+  kind: { type: String, default: 'tense' },
 })
 
 const router        = useRouter()
@@ -37,8 +41,9 @@ const library       = useLibraryStore()
 const settings      = useSettingsStore()
 
 const libraryId = library.current?.id
-const mixed     = props.id === 'mixed'
-const tense     = mixed ? { name: t('grammar.mixed.title'), active: true } : findTense(libraryId, props.id)
+const rule      = props.kind === 'rule' ? findRule(libraryId, props.id) : null
+const mixed     = !rule && props.id === 'mixed'
+const tense     = rule ?? (mixed ? { name: t('grammar.mixed.title'), active: true } : findTense(libraryId, props.id))
 
 const items    = ref([])
 const index    = ref(0)
@@ -56,7 +61,7 @@ const itemDone = computed(() => answered.value && gapIndex.value === item.value.
 const isLast   = computed(() => index.value === items.value.length - 1)
 const progress = computed(() => (items.value.length ? ((index.value + (itemDone.value ? 1 : 0)) / items.value.length) * 100 : 0))
 
-if (!tense?.active) router.replace({ name: 'grammar-tenses' })
+if (!tense?.active) router.replace({ name: props.kind === 'rule' ? 'grammar' : 'grammar-tenses' })
 
 const MIXED_TENSES = 3
 const PER_TENSE    = { 1: 5, 2: 5, 3: 3 }
@@ -73,6 +78,7 @@ async function topics() {
 }
 
 async function start() {
+  if (rule) return reset(rule.make({ count: 10 }))
   const recent = await grammarRepo.recentVerbs(libraryId).catch(() => ({}))
   const tenses = await topics()
   if (mixed && tenses.length < 2) return router.replace({ name: 'grammar-tenses' })
@@ -80,7 +86,11 @@ async function start() {
     ? maxLevel(tenses)
     : levelFor(tenses, Number(route.query.level) || settings.settings.grammar?.level || 1)
   const count  = mixed ? tenses.length * PER_TENSE[level] : countFor(level)
-  items.value    = makeLevelSession(tenses, level, { recent, count, irregular: Math.round(count / 5) })
+  reset(makeLevelSession(tenses, level, { recent, count, irregular: Math.round(count / 5) }))
+}
+
+function reset(list) {
+  items.value    = list
   index.value    = 0
   gapIndex.value = 0
   picks.value    = []
@@ -158,12 +168,14 @@ async function finish() {
   }
   await grammarRepo.markVerbs(libraryId, items.value.filter(x => x.irregular).map(x => x.verb)).catch(() => {})
   await grammarRepo.markDay(libraryId).catch(() => {})
+  markDaily(libraryId, 'grammar')
   result.value = { percent, prev, trend: trend(percent, prev) }
   finishing = false
 }
 
 function exit() {
-  goBack(router, mixed ? { name: 'grammar-tenses' } : { name: 'grammar-tense', params: { id: props.id } })
+  goBack(router, rule ? { name: 'grammar-rule', params: { id: props.id } }
+    : mixed ? { name: 'grammar-tenses' } : { name: 'grammar-tense', params: { id: props.id } })
 }
 
 // ушли посреди тренировки — спросить (результат не сохранится). Автопереход после верного ответа
@@ -211,12 +223,12 @@ onBeforeRouteLeave(async () => {
         <div v-for="(m, i) in mistakes" :key="i" class="mistake">
           <div class="mistake-row">
             <span class="mistake-label">{{ t('grammar.train.yours') }}</span>
-            <span lang="en"><template v-for="(s, k) in m.item.texts" :key="k">{{ s }}<b v-if="k < m.item.gaps.length" class="pick" :class="m.picks[k] === m.item.gaps[k].answer ? 'pick--same' : 'pick--wrong'">{{ m.picks[k] }}</b></template></span>
+            <span :lang="libraryId"><template v-for="(s, k) in m.item.texts" :key="k">{{ s }}<b v-if="k < m.item.gaps.length" class="pick" :class="m.picks[k] === m.item.gaps[k].answer ? 'pick--same' : 'pick--wrong'">{{ m.picks[k] }}</b></template></span>
           </div>
           <div class="mistake-row">
             <span class="mistake-label">{{ t('grammar.train.right') }}</span>
-            <span class="grow" lang="en"><template v-for="(s, k) in m.item.texts" :key="k">{{ s }}<b v-if="k < m.item.gaps.length" class="pick pick--right">{{ m.item.gaps[k].answer }}</b></template></span>
-            <UiIconButton v-if="canSpeak()" class="mistake-say" icon="speak" :label="t('grammar.speak')" @click="speak(m.item.sentence, 'en')" />
+            <span class="grow" :lang="libraryId"><template v-for="(s, k) in m.item.texts" :key="k">{{ s }}<b v-if="k < m.item.gaps.length" class="pick pick--right">{{ m.item.gaps[k].answer }}</b></template></span>
+            <UiIconButton v-if="canSpeak()" class="mistake-say" icon="speak" :label="t('grammar.speak')" @click="speak(m.item.sentence, libraryId)" />
           </div>
         </div>
       </section>
@@ -229,7 +241,7 @@ onBeforeRouteLeave(async () => {
 
     <!-- задание -->
     <template v-else>
-      <section :key="index" class="card" lang="en">
+      <section :key="index" class="card" :lang="libraryId">
         <p v-if="item.ctx" class="ctx">{{ item.ctx }}</p>
         <p class="sentence">
           <template v-for="(s, i) in item.texts" :key="i">
@@ -242,7 +254,7 @@ onBeforeRouteLeave(async () => {
         </div>
       </section>
 
-      <div :key="`o${index}-${gapIndex}`" class="options" lang="en">
+      <div :key="`o${index}-${gapIndex}`" class="options" :lang="libraryId">
         <button
             v-for="option in gap.options"
             :key="option"

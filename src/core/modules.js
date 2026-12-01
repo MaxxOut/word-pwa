@@ -14,6 +14,9 @@
 //                 (описание — core/reference/reference.js)
 //   activity    — [{ id, label, color, days(libraryId) → Promise<{ 'YYYY-MM-DD': число }> }] свой этаж
 //                 в столбиках «Активности» на главной (color — токен темы: teal → --teal)
+//   daily       — [{ id, order, label, hint, icon, to, count? }] шаги «Занятия дня» (core/daily.js):
+//                 to — куда вести (маршрут, к нему добавится ?daily=1); count({ words, settings }) → сколько
+//                 есть для шага (0 — сегодня шаг пропускается). Отмечает шаг сам модуль: markDaily()
 //
 // Модули не импортируют друг друга: общее — только через ядро (core/*) и shared/*.
 import { registerIcons } from '@/shared/components/AppIcon.vue'
@@ -41,5 +44,6 @@ export const settingsSections = collect('settings')
 export const dataActions      = collect('dataActions')
 export const referenceSources = collect('references')
 export const activitySources  = collect('activity')
+export const dailySteps       = collect('daily')
 
 for (const m of modules) if (m.icons) registerIcons(m.icons)

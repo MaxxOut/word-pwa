@@ -1,11 +1,12 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter, onBeforeRouteLeave } from 'vue-router'
+import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { repeatRepo } from './repo.js'
 import { useSettingsStore } from '@/core/settings/store.js'
 import { useLibraryStore } from '@/core/library/store.js'
 import { toast, confirm } from '@/shared/ui/feedback.js'
+import { markDaily, afterTraining } from '@/core/daily.js'
 import { activeStages, REPEAT_STAGES } from './stages.js'
 import UiButton from '@/shared/ui/UiButton.vue'
 import UiEmpty from '@/shared/ui/UiEmpty.vue'
@@ -15,6 +16,7 @@ import RepeatResult from './stages/RepeatResult.vue'
 import { defaultOutcome } from './domain.js'
 
 const router        = useRouter()
+const route         = useRoute()
 const { t }         = useI18n()
 const settingsStore = useSettingsStore()
 const library       = useLibraryStore()
@@ -74,9 +76,10 @@ async function completeSession() {
   saving.value = true
   try {
     await repeatRepo.complete(library.current.id, outcomes.value)
+    markDaily(library.current.id, 'repeat')
     finished.value = true
     toast.success(t('study.repeat.completed'))
-    router.push({ name: 'home' })
+    router.push(afterTraining(router, route, { name: 'home' }))
   } catch {
     toast.error(t('errors.save'))
   } finally {

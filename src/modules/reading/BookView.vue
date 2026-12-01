@@ -7,6 +7,7 @@ import { removeTexts, removeUserText } from './texts.js'
 import { parseChapter, readPercent, chapterSizes, wordsToStudy } from './domain.js'
 import { useSettingsStore } from '@/core/settings/store.js'
 import { goBack } from '@/shared/utils/navigation.js'
+import { markDaily } from '@/core/daily.js'
 import AppIcon from '@/shared/components/AppIcon.vue'
 import UiIconButton from '@/shared/ui/UiIconButton.vue'
 import UiSheet from '@/shared/ui/UiSheet.vue'
@@ -261,6 +262,8 @@ function save() {
 
 const isAtEnd = () => chapter.value === lastChapter.value && page.value === pages.value - 1
 let wasAtEnd = true // где был при прошлом сохранении (при открытии — где открыли)
+// дочитал главу (дошёл до её последней страницы, листая вперёд) — шаг «Занятия дня» пройден
+let lastPos = { chapter: 0, page: 0 }
 
 function flush() {
   clearTimeout(saveTimer)
@@ -268,6 +271,10 @@ function flush() {
   const atEnd   = isAtEnd()
   const reached = atEnd && !wasAtEnd
   wasAtEnd = atEnd
+  const pos     = { chapter: chapter.value, page: page.value, end: page.value === pages.value - 1 }
+  const forward = pos.chapter > lastPos.chapter || (pos.chapter === lastPos.chapter && pos.page > lastPos.page)
+  if (pos.end && forward) markDaily(text.library_id, 'reading')
+  lastPos = pos
   readingRepo.save({
     text_id:    text.id,
     library_id: text.library_id,
@@ -372,6 +379,7 @@ onMounted(async () => {
   await document.fonts?.ready
   layout(saved?.word ?? 0)
   wasAtEnd    = isAtEnd()
+  lastPos     = { chapter: chapter.value, page: page.value }
   ready.value = true
 
   resizeObserver = new ResizeObserver(([entry]) => {

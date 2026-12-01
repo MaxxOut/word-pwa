@@ -31,6 +31,8 @@ export default {
   ],
   nav:  [{ route: 'reading', icon: 'reading', label: 'reading.title', order: 20 }],
   home: [{ component: ContinueReading, order: 30 }],
+  // «Занятие дня»: прочитать главу — сверху «Продолжить», ниже темы
+  daily: [{ id: 'reading', order: 40, icon: 'reading', label: 'reading.daily.label', hint: 'reading.daily.hint', to: { name: 'reading' } }],
   icons: {
     reading: readingIcon, 'reading-fill': readingFill,
     castle, science, coffee, code, 'history-edu': historyEdu, toc,
